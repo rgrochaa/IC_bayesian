@@ -1,8 +1,8 @@
-
 #Carregando as bibliotecas
 library(tidyverse)
 library(quantmod)
-#Algoritmo EM (parece certo)
+
+#Algoritmo EM
 
 em_mistura <- function(y, K, p, mu, sigma) {
   max_iter = 1000 
@@ -61,11 +61,8 @@ em_mistura <- function(y, K, p, mu, sigma) {
     }
   }
   
- 
-  
   
   #Agora, vamos classificar cada ponto 
-  
   
   classifica_observacoes <- data.frame(observacao = numeric(n),
                                        grupo = numeric(n))
@@ -80,18 +77,22 @@ em_mistura <- function(y, K, p, mu, sigma) {
   
   
   grafico_empirico <- ggplot(data = classifica_observacoes,
-                     aes(x = observacao, color = factor(grupo))) + geom_density()
+                             aes(x = observacao, color = factor(grupo))) + geom_density()
   
   
   #Agora, as normais teóricas estimadas 
   
-  
+  # Densidade de UMA componente já multiplicada pelo seu peso: p_k * phi_k(x)
+  # x     : pontos onde a densidade é calculada (vetor)
+  # peso  : p_k, o peso da componente
+  # media : mu_k, a média da componente
+  # desvio: sigma_k, o desvio padrão da componente
   dcomponente <- function(x, peso, media, desvio) {
     
     densidade_normal <- dnorm(x, mean = media, sd = desvio)   # phi_k(x)
     resultado <- peso * densidade_normal                      # p_k * phi_k(x)
     
-    return(resultado)  #x não é os dados observados (y)! x será  providenciado pelo próprio ggplot! 
+    return(resultado)
   }
   
   # Densidade da mistura: soma das K componentes
@@ -108,28 +109,42 @@ em_mistura <- function(y, K, p, mu, sigma) {
     return(soma)
   }
   
-  # Gráfico-base: histograma dos dados na escala de densidade
-  grafico_teorico <- ggplot(data.frame(y = y), aes(x = y)) +
-    geom_histogram(aes(y = after_stat(density)), bins = 60,  #as alturas são as densidades no after_stat
-                   fill = "grey85", color = "white")
+  # esse aqui vai ser o x: são 500 pontos, entre o mínimo e o máximo de y
+  # estou na dúvida se isso não conflita com o que o victor disse sobre as densidades serem
+  #um objeto separado dos
+  grade <- seq(from = min(y), to = max(y), length.out = 500)
   
-  # Uma cor para cada componente
-  cores <- scales::hue_pal()(K)
+  # 2. Data frame com as curvas das componentes
+  #    Cada componente ocupa 500 linhas; a coluna "componente" diz de qual é cada linha
+  curvas <- data.frame()
   
-  # Uma curva por componente
   for (k in 1:K) {
-    grafico_teorico <- grafico_teorico +
-      stat_function(fun = dcomponente,
-                    args = list(peso = p[k], media = mu[k], desvio = sigma[k]),
-                    color = cores[k], linewidth = 1)
+    curva_k <- data.frame(
+      x          = grade,
+      densidade  = dcomponente(grade, peso = p[k], media = mu[k], desvio = sigma[k]),
+      componente = paste("Componente", k)
+    )
+    curvas <- rbind(curvas, curva_k)    # empilha a curva k embaixo das anteriores
   }
   
-  # Mistura total, tracejada
-  grafico_teorico <- grafico_teorico +
-    stat_function(fun = dmistura,
-                  args = list(p = p, mu = mu, sigma = sigma),
-                  color = "black", linetype = "dashed", linewidth = 1) +
-    labs(x = "y", y = "densidade") +
+  # 3. Data frame com a curva da mistura
+  mistura <- data.frame(
+    x         = grade,
+    densidade = dmistura(grade, p = p, mu = mu, sigma = sigma)
+  )
+  
+  # 4. O gráfico: histograma + componentes + mistura
+  grafico_teorico <- ggplot() +
+    geom_histogram(data = data.frame(y = y),
+                   aes(x = y, y = after_stat(density)),  #a altura é a densidade. Se tirar isso, os gráficos ficam
+                    fill = "grey85", color = "white") +  #esmagados
+    geom_line(data = curvas,
+              aes(x = x, y = densidade, color = componente),
+              linewidth = 1) +
+    geom_line(data = mistura,
+              aes(x = x, y = densidade),
+              color = "black", linetype = "dashed", linewidth = 1) +
+    labs(x = "y", y = "densidade", color = "") +
     theme_minimal()
   
   resultado <- list(p = p, mu = mu, sigma = sigma, iter = t, gamma = gamma,
@@ -139,9 +154,6 @@ em_mistura <- function(y, K, p, mu, sigma) {
   return(resultado)
   
 }
-
-
-
 
 #Exemplo do algoritmo
 set.seed(4)
@@ -165,6 +177,7 @@ fit$p
 fit$mu
 fit$sigma
 fit$iter
+print(fit$grafico_teorico)
 
 
 
@@ -191,7 +204,12 @@ p     <- c(0.2, 0.6, 0.2)
 mu    <- c(-s / 2, 0, s / 2)
 sigma <- c(1.5 * s, 0.5 * s, 1.0 * s)
 
-fit <- em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma)
+fit <- em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma, bins = 60)
+print(fit$grafico_teorico)
+
+# Para testar outros números de classes (só muda o histograma, não as curvas):
+# print(em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma, bins = 30)$grafico_teorico)
+# print(em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma, bins = 100)$grafico_teorico)
 
 crab <- which.min(fit$sigma) #o crab vai ser o grupo da menor variância
 outros <- setdiff(1:3, crab) # as posições que sobram
