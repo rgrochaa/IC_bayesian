@@ -111,7 +111,7 @@ em_mistura <- function(y, K, p, mu, sigma) {
   
   # esse aqui vai ser o x: são 500 pontos, entre o mínimo e o máximo de y
   # estou na dúvida se isso não conflita com o que o victor disse sobre as densidades serem
-  #um objeto separado dos
+  #um objeto separado dos dados
   grade <- seq(from = min(y), to = max(y), length.out = 500)
   
   # 2. Data frame com as curvas das componentes
@@ -206,7 +206,8 @@ sigma <- c(1.5 * s, 0.5 * s, 1.0 * s)
 
 fit <- em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma)
 print(fit$grafico_teorico)
-
+
+
 
 crab <- which.min(fit$sigma) #o crab vai ser o grupo da menor variância
 outros <- setdiff(1:3, crab) # as posições que sobram
