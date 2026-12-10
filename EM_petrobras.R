@@ -204,7 +204,7 @@ p     <- c(0.2, 0.6, 0.2)
 mu    <- c(-s / 2, 0, s / 2)
 sigma <- c(1.5 * s, 0.5 * s, 1.0 * s)
 
-fit <- em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma, bins = 60)
+fit <- em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma)
 print(fit$grafico_teorico)
 
 # Para testar outros números de classes (só muda o histograma, não as curvas):
