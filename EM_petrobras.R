@@ -5,7 +5,6 @@ library(quantmod)
 #Algoritmo EM (parece certo)
 
 em_mistura <- function(y, K, p, mu, sigma) {
-  
   max_iter = 1000 
   tol = 0.001
   n <- length(y)
@@ -80,31 +79,87 @@ em_mistura <- function(y, K, p, mu, sigma) {
   }
   
   
-  grafico <- ggplot(data = classifica_observacoes,
+  grafico_empirico <- ggplot(data = classifica_observacoes,
                      aes(x = observacao, color = factor(grupo))) + geom_density()
+  
+  
+  #Agora, as normais teóricas estimadas 
+  
+  
+  dcomponente <- function(x, peso, media, desvio) {
+    
+    densidade_normal <- dnorm(x, mean = media, sd = desvio)   # phi_k(x)
+    resultado <- peso * densidade_normal                      # p_k * phi_k(x)
+    
+    return(resultado)  #x não é os dados observados (y)! x será  providenciado pelo próprio ggplot! 
+  }
+  
+  # Densidade da mistura: soma das K componentes
+  dmistura <- function(x, p, mu, sigma) {
+    
+    K <- length(p)
+    soma <- numeric(length(x))     # começa em zero, um valor por ponto x
+    
+    for (k in 1:K) {
+      contribuicao_k <- dcomponente(x, peso = p[k], media = mu[k], desvio = sigma[k])
+      soma <- soma + contribuicao_k
+    }
+    
+    return(soma)
+  }
+  
+  # Gráfico-base: histograma dos dados na escala de densidade
+  grafico_teorico <- ggplot(data.frame(y = y), aes(x = y)) +
+    geom_histogram(aes(y = after_stat(density)), bins = 60,  #as alturas são as densidades no after_stat
+                   fill = "grey85", color = "white")
+  
+  # Uma cor para cada componente
+  cores <- scales::hue_pal()(K)
+  
+  # Uma curva por componente
+  for (k in 1:K) {
+    grafico_teorico <- grafico_teorico +
+      stat_function(fun = dcomponente,
+                    args = list(peso = p[k], media = mu[k], desvio = sigma[k]),
+                    color = cores[k], linewidth = 1)
+  }
+  
+  # Mistura total, tracejada
+  grafico_teorico <- grafico_teorico +
+    stat_function(fun = dmistura,
+                  args = list(p = p, mu = mu, sigma = sigma),
+                  color = "black", linetype = "dashed", linewidth = 1) +
+    labs(x = "y", y = "densidade") +
+    theme_minimal()
+  
   resultado <- list(p = p, mu = mu, sigma = sigma, iter = t, gamma = gamma,
-                    classificacoes = classifica_observacoes, grafico = grafico)
+                    classificacoes = classifica_observacoes,
+                    grafico_empirico = grafico_empirico,
+                    grafico_teorico = grafico_teorico)
   return(resultado)
-
+  
 }
+
+
+
 
 #Exemplo do algoritmo
 set.seed(4)
 n <- 1000
-z <- sample(0:1, n, replace = TRUE, prob = c(0.3, 0.7))
+z <- sample(0:1, n, replace = TRUE, prob = c(0.5, 0.5))
 y <- numeric(n)
 for (i in 1:n) {
   if (z[i] == 0) {
-    y[i] <- rnorm(1, mean = 0, sd = 1)
+    y[i] <- rnorm(1, mean = 10, sd = 1)
   } else {
-    y[i] <- rnorm(1, mean = 4, sd = 1.5)
+    y[i] <- rnorm(1, mean = -10, sd = 1)
   }
 }
 
 fit <- em_mistura(y, K = 2,
                   p = c(0.5, 0.5),
-                  mu = c(-1, 3),
-                  sigma = c(1, 4))
+                  mu = c(-1,1),
+                  sigma = c(1, 1))
 
 fit$p
 fit$mu
