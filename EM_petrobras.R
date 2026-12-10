@@ -83,10 +83,7 @@ em_mistura <- function(y, K, p, mu, sigma) {
   #Agora, as normais teóricas estimadas 
   
   # Densidade de UMA componente já multiplicada pelo seu peso: p_k * phi_k(x)
-  # x     : pontos onde a densidade é calculada (vetor)
-  # peso  : p_k, o peso da componente
-  # media : mu_k, a média da componente
-  # desvio: sigma_k, o desvio padrão da componente
+ 
   dcomponente <- function(x, peso, media, desvio) {
     
     densidade_normal <- dnorm(x, mean = media, sd = desvio)   # phi_k(x)
