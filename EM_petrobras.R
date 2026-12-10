@@ -206,10 +206,7 @@ sigma <- c(1.5 * s, 0.5 * s, 1.0 * s)
 
 fit <- em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma)
 print(fit$grafico_teorico)
-
-# Para testar outros números de classes (só muda o histograma, não as curvas):
-# print(em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma, bins = 30)$grafico_teorico)
-# print(em_mistura(y, K = 3, p = p, mu = mu, sigma = sigma, bins = 100)$grafico_teorico)
+
 
 crab <- which.min(fit$sigma) #o crab vai ser o grupo da menor variância
 outros <- setdiff(1:3, crab) # as posições que sobram
